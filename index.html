@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="thought log" />
+  <title>thought log</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f0ebe3;
+      --card: #f7f4ef;
+      --border: #e0d9cf;
+      --text: #2c2825;
+      --text-muted: #9a8f84;
+      --accent: #7c4f32;
+      --accent-light: #c49a7a;
+      --tag-bg: #fff;
+      --tag-border: #d4ccc3;
+      --tag-selected: #7c4f32;
+      --tag-selected-text: #fff;
+      --slider-track: #e0d9cf;
+      --slider-thumb: #7c4f32;
+      --font-main: 'Georgia', 'Times New Roman', serif;
+      --font-mono: 'Courier New', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-main);
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    /* NAV */
+    nav {
+      padding: 20px 24px 0;
+      display: flex;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-muted);
+      padding: 8px 18px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.01em;
+    }
+
+    .nav-btn.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .nav-btn:hover:not(.active) {
+      color: var(--text);
+    }
+
+    /* PAGES */
+    .page { display: none; padding: 24px; max-width: 720px; margin: 0 auto; }
+    .page.active { display: block; }
+
+    /* CARD */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+    }
+
+    h1 {
+      font-family: var(--font-main);
+      font-size: 22px;
+      font-weight: normal;
+      margin-bottom: 28px;
+      color: var(--text);
+    }
+
+    /* FORM FIELDS */
+    .field { margin-bottom: 24px; }
+
+    .field-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    textarea, input[type="datetime-local"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text);
+      resize: vertical;
+      transition: border-color 0.15s;
+      -webkit-appearance: none;
+    }
+
+    textarea:focus, input[type="datetime-local"]:focus {
+      outline: none;
+      border-color: var(--accent-light);
+    }
+
+    textarea { min-height: 100px; }
+
+    textarea::placeholder { color: var(--text-muted); }
+
+    /* TAGS */
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .tag {
+      background: var(--tag-bg);
+      border: 1px solid var(--tag-border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.12s;
+      user-select: none;
+    }
+
+    .tag.selected {
+      background: var(--tag-selected);
+      border-color: var(--tag-selected);
+      color: var(--tag-selected-text);
+    }
+
+    .tag-add-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .tag-input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .tag-input:focus { outline: none; border-color: var(--accent-light); }
+    .tag-input::placeholder { color: var(--text-muted); }
+
+    .add-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.12s;
+      white-space: nowrap;
+    }
+
+    .add-btn:hover { border-color: var(--accent-light); }
+
+    /* SLIDER */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 4px;
+      background: var(--slider-track);
+      border-radius: 2px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--slider-thumb);
+      cursor: pointer;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--accent);
+      min-width: 20px;
+      text-align: right;
+    }
+
+    /* DIVIDER */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 28px 0;
+    }
+
+    /* SAVE BUTTON */
+    .save-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 24px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      margin-top: 8px;
+    }
+
+    .save-btn:hover { opacity: 0.88; }
+    .save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      opacity: 0;
+      transition: all 0.2s;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* HISTORY */
+    .history-filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .entries-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .entry-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 12px;
+    }
+
+    .entry-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .entry-type {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: var(--bg);
+      padding: 3px 10px;
+      border-radius: 10px;
+    }
+
+    .entry-date {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .entry-thought {
+      font-family: var(--font-main);
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .entry-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .entry-tag {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .entry-intensity {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .loading {
+      text-align: center;
+      padding: 32px 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* RESTRUCTURE SECTION HEADER */
+    .section-head {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-light);
+      margin-bottom: 16px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 500px) {
+      nav { padding: 16px 16px 0; }
+      .page { padding: 16px; }
+      .card { padding: 20px; }
+      h1 { font-size: 19px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <button class="nav-btn active" onclick="showPage('log')">log</button>
+  <button class="nav-btn" onclick="showPage('restructure')">restructure</button>
+  <button class="nav-btn" onclick="showPage('history'); loadHistory()">history</button>
+</nav>
+
+<!-- LOG PAGE -->
+<div id="page-log" class="page active">
+  <div class="card">
+    <h1>what's on your mind?</h1>
+
+    <div class="field">
+      <label class="field-label">when</label>
+      <input type="datetime-local" id="log-when" />
+    </div>
+
+    <div class="field">
+      <label class="field-label">the thought</label>
+      <textarea id="log-thought" rows="4" placeholder="write it exactly as it appeared in your head..."></textarea>
+    </div>
+
+    <div class="field">
+      <label class="field-label">emotion(s)</label>
+      <div class="tags" id="log-emotions">
+        <span class="tag" onclick="toggleTag(this)">anxious</span>
+        <span class="tag" onclick="toggleTag(this)">sad</span>
+        <span class="tag" onclick="toggleTag(this)">angry</span>
+        <span class="tag" onclick="toggleTag(this)">ashamed</span>
+        <span class="tag" onclick="toggleTag(this)">hopeless</span>
+        <span class="tag" onclick="toggleTag(this)">afraid</span>
+        <span class="tag" onclick="toggleTag(this)">overwhelmed</span>
+        <span class="tag" onclick="toggleTag(this)">lonely</span>
+        <span class="tag" onclick="toggleTag(this)">guilty</span>
+        <span class="tag" onclick="toggleTag(this)">numb</span>
+      </div>
+      <div class="tag-add-row">
+        <input class="tag-input" id="log-custom-emotion" placeholder="add your own..." onkeydown="if(event.key==='Enter') addCustomTag('log-emotions','log-custom-emotion')" />
+        <button class="add-btn" onclick="addCustomTag('log-emotions','log-custom-emotion')">add</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">intensity (1–10)</label>
+      <div class="slider-row">
+        <input type="range" min="1" max="10" value="5" id="log-intensity" oninput="document.getElementById('log-intensity-val').textContent=this.value" />
+        <span class="slider-val" id="log-intensity-val">5</span>
+      </div>
+    </div>
+
+    <button class="save-btn" onclick="saveLog()">save entry</button>
+  </div>
+</div>
+
+<!-- RESTRUCTURE PAGE -->
+<div id="page-restructure" class="page">
+  <div class="card">
+    <h1>restructure a thought</h1>
+
+    <div class="field">
+      <label class="field-label">when</label>
+      <input type="datetime-local" id="rs-when" />
+    </div>
+
+    <div class="field">
+      <label class="field-label">the original thought</label>
+      <textarea id="rs-thought" rows="4" placeholder="the automatic thought you're working through..."></textarea>
+    </div>
+
+    <div class="field">
+      <label class="field-label">emotion(s) it brought up</label>
+      <div class="tags" id="rs-emotions-before">
+        <span class="tag" onclick="toggleTag(this)">anxious</span>
+        <span class="tag" onclick="toggleTag(this)">sad</span>
+        <span class="tag" onclick="toggleTag(this)">angry</span>
+        <span class="tag" onclick="toggleTag(this)">ashamed</span>
+        <span class="tag" onclick="toggleTag(this)">hopeless</span>
+        <span class="tag" onclick="toggleTag(this)">afraid</span>
+        <span class="tag" onclick="toggleTag(this)">overwhelmed</span>
+        <span class="tag" onclick="toggleTag(this)">lonely</span>
+        <span class="tag" onclick="toggleTag(this)">guilty</span>
+        <span class="tag" onclick="toggleTag(this)">numb</span>
+      </div>
+      <div class="tag-add-row">
+        <input class="tag-input" id="rs-custom-emotion-before" placeholder="add your own..." onkeydown="if(event.key==='Enter') addCustomTag('rs-emotions-before','rs-custom-emotion-before')" />
+        <button class="add-btn" onclick="addCustomTag('rs-emotions-before','rs-custom-emotion-before')">add</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">intensity before (1–10)</label>
+      <div class="slider-row">
+        <input type="range" min="1" max="10" value="5" id="rs-intensity-before" oninput="document.getElementById('rs-intensity-before-val').textContent=this.value" />
+        <span class="slider-val" id="rs-intensity-before-val">5</span>
+      </div>
+    </div>
+
+    <hr class="divider" />
+
+    <div class="field">
+      <label class="field-label">cognitive distortion(s)</label>
+      <div class="tags" id="rs-distortions">
+        <span class="tag" onclick="toggleTag(this)">all-or-nothing</span>
+        <span class="tag" onclick="toggleTag(this)">catastrophising</span>
+        <span class="tag" onclick="toggleTag(this)">mind reading</span>
+        <span class="tag" onclick="toggleTag(this)">fortune telling</span>
+        <span class="tag" onclick="toggleTag(this)">emotional reasoning</span>
+        <span class="tag" onclick="toggleTag(this)">should statements</span>
+        <span class="tag" onclick="toggleTag(this)">personalisation</span>
+        <span class="tag" onclick="toggleTag(this)">overgeneralisation</span>
+        <span class="tag" onclick="toggleTag(this)">mental filter</span>
+        <span class="tag" onclick="toggleTag(this)">labelling</span>
+        <span class="tag" onclick="toggleTag(this)">disqualifying positives</span>
+        <span class="tag" onclick="toggleTag(this)">magnification</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">balanced / reframed thought</label>
+      <textarea id="rs-reframed" rows="4" placeholder="a kinder, more accurate way of seeing this..."></textarea>
+    </div>
+
+    <div class="field">
+      <label class="field-label">emotion(s) after reframing</label>
+      <div class="tags" id="rs-emotions-after">
+        <span class="tag" onclick="toggleTag(this)">calmer</span>
+        <span class="tag" onclick="toggleTag(this)">relieved</span>
+        <span class="tag" onclick="toggleTag(this)">hopeful</span>
+        <span class="tag" onclick="toggleTag(this)">still sad</span>
+        <span class="tag" onclick="toggleTag(this)">neutral</span>
+        <span class="tag" onclick="toggleTag(this)">lighter</span>
+        <span class="tag" onclick="toggleTag(this)">unsure</span>
+        <span class="tag" onclick="toggleTag(this)">still anxious</span>
+      </div>
+      <div class="tag-add-row">
+        <input class="tag-input" id="rs-custom-emotion-after" placeholder="add your own..." onkeydown="if(event.key==='Enter') addCustomTag('rs-emotions-after','rs-custom-emotion-after')" />
+        <button class="add-btn" onclick="addCustomTag('rs-emotions-after','rs-custom-emotion-after')">add</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">intensity after (1–10)</label>
+      <div class="slider-row">
+        <input type="range" min="1" max="10" value="5" id="rs-intensity-after" oninput="document.getElementById('rs-intensity-after-val').textContent=this.value" />
+        <span class="slider-val" id="rs-intensity-after-val">5</span>
+      </div>
+    </div>
+
+    <button class="save-btn" onclick="saveRestructure()">save restructuring</button>
+  </div>
+</div>
+
+<!-- HISTORY PAGE -->
+<div id="page-history" class="page">
+  <div class="history-filters">
+    <button class="filter-btn active" onclick="setFilter('all', this)">all</button>
+    <button class="filter-btn" onclick="setFilter('logs', this)">logs</button>
+    <button class="filter-btn" onclick="setFilter('restructurings', this)">restructurings</button>
+  </div>
+  <div class="entries-label">entries</div>
+  <div id="history-list"><div class="loading">loading...</div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const SUPABASE_URL = 'https://xcnyqdofxqejemtgrefg.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_CrKgAsJKN20waZk5qhr5yw_VZEuQ4jp';
+
+  let historyFilter = 'all';
+
+  // Set default datetime to now
+  function nowLocal() {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 16);
+  }
+
+  document.getElementById('log-when').value = nowLocal();
+  document.getElementById('rs-when').value = nowLocal();
+
+  // PAGE NAV
+  function showPage(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    event.currentTarget.classList.add('active');
+    if (name === 'log') document.getElementById('log-when').value = nowLocal();
+    if (name === 'restructure') document.getElementById('rs-when').value = nowLocal();
+  }
+
+  // TAGS
+  function toggleTag(el) {
+    el.classList.toggle('selected');
+  }
+
+  function addCustomTag(containerId, inputId) {
+    const input = document.getElementById(inputId);
+    const val = input.value.trim();
+    if (!val) return;
+    const container = document.getElementById(containerId);
+    const tag = document.createElement('span');
+    tag.className = 'tag selected';
+    tag.textContent = val;
+    tag.onclick = () => toggleTag(tag);
+    container.appendChild(tag);
+    input.value = '';
+  }
+
+  function getSelectedTags(containerId) {
+    return Array.from(document.querySelectorAll('#' + containerId + ' .tag.selected'))
+      .map(t => t.textContent.trim());
+  }
+
+  // TOAST
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // SUPABASE FETCH
+  async function sbInsert(table, data) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) throw new Error(await res.text());
+  }
+
+  async function sbSelect(table, order = 'when_occurred.desc') {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?order=${order}`, {
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`
+      }
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  }
+
+  // SAVE LOG
+  async function saveLog() {
+    const btn = document.querySelector('#page-log .save-btn');
+    const thought = document.getElementById('log-thought').value.trim();
+    if (!thought) { showToast('write something first'); return; }
+
+    btn.disabled = true;
+    try {
+      await sbInsert('logs', {
+        when_occurred: document.getElementById('log-when').value,
+        the_thought: thought,
+        emotions: getSelectedTags('log-emotions'),
+        intensity: parseInt(document.getElementById('log-intensity').value)
+      });
+      showToast('entry saved');
+      resetLog();
+    } catch(e) {
+      showToast('something went wrong');
+      console.error(e);
+    }
+    btn.disabled = false;
+  }
+
+  function resetLog() {
+    document.getElementById('log-thought').value = '';
+    document.getElementById('log-when').value = nowLocal();
+    document.querySelectorAll('#log-emotions .tag').forEach(t => t.classList.remove('selected'));
+    document.getElementById('log-intensity').value = 5;
+    document.getElementById('log-intensity-val').textContent = '5';
+  }
+
+  // SAVE RESTRUCTURE
+  async function saveRestructure() {
+    const btn = document.querySelector('#page-restructure .save-btn');
+    const thought = document.getElementById('rs-thought').value.trim();
+    const reframed = document.getElementById('rs-reframed').value.trim();
+    if (!thought || !reframed) { showToast('fill in the thought and reframed thought'); return; }
+
+    btn.disabled = true;
+    try {
+      await sbInsert('restructurings', {
+        when_occurred: document.getElementById('rs-when').value,
+        original_thought: thought,
+        emotions_before: getSelectedTags('rs-emotions-before'),
+        intensity_before: parseInt(document.getElementById('rs-intensity-before').value),
+        distortions: getSelectedTags('rs-distortions'),
+        reframed_thought: reframed,
+        emotions_after: getSelectedTags('rs-emotions-after'),
+        intensity_after: parseInt(document.getElementById('rs-intensity-after').value)
+      });
+      showToast('restructuring saved');
+      resetRestructure();
+    } catch(e) {
+      showToast('something went wrong');
+      console.error(e);
+    }
+    btn.disabled = false;
+  }
+
+  function resetRestructure() {
+    document.getElementById('rs-thought').value = '';
+    document.getElementById('rs-reframed').value = '';
+    document.getElementById('rs-when').value = nowLocal();
+    ['rs-emotions-before','rs-distortions','rs-emotions-after'].forEach(id => {
+      document.querySelectorAll('#' + id + ' .tag').forEach(t => t.classList.remove('selected'));
+    });
+    document.getElementById('rs-intensity-before').value = 5;
+    document.getElementById('rs-intensity-before-val').textContent = '5';
+    document.getElementById('rs-intensity-after').value = 5;
+    document.getElementById('rs-intensity-after-val').textContent = '5';
+  }
+
+  // HISTORY
+  function setFilter(f, btn) {
+    historyFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadHistory();
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) +
+      ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function renderEntry(entry, type) {
+    const thought = type === 'log' ? entry.the_thought : entry.original_thought;
+    const emotions = type === 'log' ? entry.emotions : entry.emotions_before;
+    const intensity = type === 'log' ? entry.intensity : entry.intensity_before;
+
+    let extra = '';
+    if (type === 'restructuring') {
+      extra = `
+        ${entry.distortions && entry.distortions.length ? `<div class="entry-tags">${entry.distortions.map(d => `<span class="entry-tag">${d}</span>`).join('')}</div>` : ''}
+        <div class="entry-thought" style="color: var(--accent-light); font-style: italic; margin-top:8px;">${entry.reframed_thought}</div>
+        ${entry.emotions_after && entry.emotions_after.length ? `<div class="entry-tags" style="margin-top:6px;">${entry.emotions_after.map(e => `<span class="entry-tag">${e}</span>`).join('')}</div>` : ''}
+        <div class="entry-intensity">intensity after: ${entry.intensity_after}</div>
+      `;
+    }
+
+    return `
+      <div class="entry-card">
+        <div class="entry-meta">
+          <span class="entry-type">${type}</span>
+          <span class="entry-date">${formatDate(entry.when_occurred)}</span>
+        </div>
+        <div class="entry-thought">${thought}</div>
+        ${emotions && emotions.length ? `<div class="entry-tags">${emotions.map(e => `<span class="entry-tag">${e}</span>`).join('')}</div>` : ''}
+        <div class="entry-intensity">intensity: ${intensity}</div>
+        ${extra}
+      </div>
+    `;
+  }
+
+  async function loadHistory() {
+    const list = document.getElementById('history-list');
+    list.innerHTML = '<div class="loading">loading...</div>';
+
+    try {
+      let logs = [], restructurings = [];
+
+      if (historyFilter === 'all' || historyFilter === 'logs') {
+        logs = await sbSelect('logs');
+      }
+      if (historyFilter === 'all' || historyFilter === 'restructurings') {
+        restructurings = await sbSelect('restructurings');
+      }
+
+      const all = [
+        ...logs.map(e => ({ ...e, _type: 'log' })),
+        ...restructurings.map(e => ({ ...e, _type: 'restructuring' }))
+      ].sort((a, b) => new Date(b.when_occurred) - new Date(a.when_occurred));
+
+      if (!all.length) {
+        list.innerHTML = '<div class="empty-state">nothing here yet</div>';
+        return;
+      }
+
+      list.innerHTML = all.map(e => renderEntry(e, e._type)).join('');
+    } catch(e) {
+      list.innerHTML = '<div class="empty-state">couldn\'t load entries</div>';
+      console.error(e);
+    }
+  }
+</script>
+</body>
+</html>
